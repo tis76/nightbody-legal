@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>NIGHT BODY 管理画面</title>
+<title>TOTONOE BODY 管理画面</title>
 <!--
   オーナー専用の管理画面（2026-10-04）
   - ログイン：オーナーのメールとパスワード（Supabase Auth。新規登録はオフ。メールの文章はカスタムSMTPなしでは変えられないため、メールを使わない方式にした）
@@ -40,7 +40,7 @@
 </style>
 </head>
 <body><main>
-  <div class="row"><h1>NIGHT BODY 管理画面</h1><button id="logout" class="ghost" hidden>ログアウト</button></div>
+  <div class="row"><h1>TOTONOE BODY 管理画面</h1><button id="logout" class="ghost" hidden>ログアウト</button></div>
 
   <section id="login" class="card" hidden>
     <p>オーナー専用です。</p>
@@ -120,7 +120,7 @@ async function load() {
   $("kpis").innerHTML = [
     kpi(cnt((x) => x.subscription_status === "active"), "有料会員"),
     kpi(cnt((x) => x.subscription_status === "trialing"), "お試し中"),
-    kpi(yen(cnt((x) => x.subscription_status === "active") * 2980), "月の売上の目安"),
+    kpi(yen(cnt((x) => x.subscription_status === "active") * 1980), "月の売上の目安"),
     kpi(members.filter((x) => new Date(x.created_at).getTime() >= weekAgo).length, "この1週間の新しい人"),
     kpi(cnt((x) => x.subscription_status === "past_due" || x.subscription_status === "unpaid"), "支払い失敗"),
     kpi(cnt((x) => x.subscription_status === "canceled"), "解約済み"),
