@@ -143,7 +143,7 @@ async function load() {
   for (const x of r.data ?? []) (byCode[x.code] ??= { joined: 0, paid: 0 }).paid++;
   const labelOf = (c) => partners?.find((p) => p.code === c)?.label ?? (members.find((y) => y.referral_code === c)?.display_name ? `会員 ${members.find((y) => y.referral_code === c).display_name}` : "会員の紹介");
   const codeRows = Object.entries(byCode).sort((a, b) => b[1].paid - a[1].paid || b[1].joined - a[1].joined);
-  $("codes").innerHTML = "<tr><th>コード</th><th>だれの</th><th>コードを送った人</th><th>有料になった人</th></tr>" +
+  $("codes").innerHTML = "<tr><th>コード</th><th>だれの（お店・会員）</th><th>コードで登録した人</th><th>申し込んだ人（プログラム・ジム・AIサポート）</th></tr>" +
     (codeRows.length ? codeRows.map(([c, v]) => `<tr><td>${esc(c)}</td><td>${esc(labelOf(c))}</td><td>${v.joined}人</td><td>${v.paid}人</td></tr>`).join("")
       : '<tr><td colspan="4" class="sub">まだありません</td></tr>');
 
@@ -157,8 +157,16 @@ async function load() {
 
   // 会員
   $("members").innerHTML = "<tr><th>名前</th><th>始めた日</th><th>状態</th><th>目標</th><th>最後の記録</th><th>メモ</th></tr>" + members.map((x) => {
-    const [label, cls] = x.is_free ? ["無料", ""] : (STATUS[x.subscription_status] ?? [x.onboarding_step === "done" ? "未契約" : "設定中", ""]);
-    const notes = [x.lifestyle === "day" ? "☀️昼のお仕事" : "", x.talk_mode && x.talk_mode !== "normal" ? (x.talk_mode === "simple" ? "シンプル" : "おしゃべり") : "", x.referred_code ? `コード ${x.referred_code}` : "", x.has_medical_flag ? "持病・服薬・妊娠" : "", x.on_pill ? "ピル" : "", x.cancel_at_period_end ? "解約予約" : "", x.event_date ? `イベント ${md(x.event_date)}` : ""].filter(Boolean).join("・");
+    const now = Date.now();
+    const [label, cls] = x.is_free ? ["無料", ""]
+      : x.program_ends_at && new Date(x.program_ends_at).getTime() > now ? ["12週間プログラム", "good"]
+      : x.subscription_status === "active" && x.plan === "gym2" ? ["ジム月2回", "good"]
+      : x.subscription_status === "active" && x.plan === "gym4" ? ["ジム月4回", "good"]
+      : x.subscription_status === "active" ? ["AIサポート", "good"]
+      : !x.subscription_status && x.free_trial_until && new Date(x.free_trial_until).getTime() > now ? ["無料体験中", ""]
+      : (STATUS[x.subscription_status] ?? [x.onboarding_step === "done" ? (x.free_trial_until ? "体験おわり・未契約" : "未契約") : "設定中", ""]);
+    const PP = { pregnant: "妊娠中", lt3m: "産後3か月未満", lt1y_bf: "産後1年未満・授乳中", lt1y: "産後1年未満", gt1y: "産後1年以上", none: "" };
+    const notes = [PP[x.postpartum] ?? "", x.area === "kumamoto" ? "熊本" : "", x.testimonial_consent && x.testimonial_consent !== "no" ? "📸ビフォーアフターOK" : "", x.talk_mode && x.talk_mode !== "normal" ? (x.talk_mode === "simple" ? "シンプル" : "おしゃべり") : "", x.referred_code ? `コード ${x.referred_code}` : "", x.has_medical_flag ? "持病・服薬・妊娠" : "", x.on_pill ? "ピル" : "", x.cancel_at_period_end ? "解約予約" : "", x.event_date ? `イベント ${md(x.event_date)}` : ""].filter(Boolean).join("・");
     return `<tr class="click" data-id="${esc(x.line_user_id)}"><td>${esc(x.display_name || "（名前なし）")}<div class="sub">ID末尾 ${esc(x.line_user_id.slice(-6))}</div></td>
       <td>${md(x.created_at.slice(0,10))}</td><td><span class="tag ${cls}">${esc(label)}</span></td>
       <td>${x.target_kcal ? x.target_kcal + "kcal" : "—"}</td><td>${md(lastLog[x.line_user_id])}</td><td>${esc(notes)}</td></tr>`;
