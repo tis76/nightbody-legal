@@ -105,6 +105,8 @@ async function load() {
     sb.from("ai_usage").select("cost_usd, created_at").gte("created_at", new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()),
     sb.from("referrals").select("id, code, referrer_line_user_id, created_at"),
   ]);
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+  const { data: purchases } = await sb.from("purchases").select("plan, amount_yen, created_at").gte("created_at", monthStart);
   if (m.error) { $("app").innerHTML = `<div class="card">読み込めませんでした（${esc(m.error.message)}）。オーナーのメールでログインしているか確認してください。</div>`; return; }
   members = m.data;
   const { data: logs } = await sb.from("daily_logs").select("line_user_id, log_date").order("log_date", { ascending: false }).limit(5000);
@@ -118,9 +120,13 @@ async function load() {
   const usable = members.filter((x) => x.is_free || x.subscription_status === "trialing" || x.subscription_status === "active").length;
   const kpi = (v, l) => `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   $("kpis").innerHTML = [
-    kpi(cnt((x) => x.subscription_status === "active"), "有料会員"),
-    kpi(cnt((x) => x.subscription_status === "trialing"), "お試し中"),
-    kpi(yen(cnt((x) => x.subscription_status === "active") * 1980), "月の売上の目安"),
+    kpi(cnt((x) => !x.subscription_status && x.free_trial_until && new Date(x.free_trial_until).getTime() > Date.now()), "無料体験中"),
+    kpi(cnt((x) => x.program_ends_at && new Date(x.program_ends_at).getTime() > Date.now()), "12週間プログラム中"),
+    kpi(`${cnt((x) => x.subscription_status === "active" && x.plan === "gym2")}／${cnt((x) => x.subscription_status === "active" && x.plan === "gym4")}`, "ジムプラン（月2回／月4回）"),
+    kpi(cnt((x) => x.subscription_status === "active" && (x.plan ?? "sub") === "sub"), "AIサポート（月1,980円）"),
+    kpi(yen(paying.filter((x) => x.subscription_status === "active").reduce((s, x) => s + ({ gym2: 17800, gym4: 33000 }[x.plan] ?? 1980), 0)), "毎月の自動払いの売上の目安"),
+    kpi(yen((purchases ?? []).reduce((s, x) => s + (x.amount_yen ?? 0), 0)), "今月の1回払いの売上（プログラム・Zoom）"),
+    kpi(cnt((x) => x.consult_requested_at && new Date(x.consult_requested_at).getTime() >= Date.now() - 7 * 864e5), "Zoom相談の希望（この1週間）"),
     kpi(members.filter((x) => new Date(x.created_at).getTime() >= weekAgo).length, "この1週間の新しい人"),
     kpi(cnt((x) => x.subscription_status === "past_due" || x.subscription_status === "unpaid"), "支払い失敗"),
     kpi(cnt((x) => x.subscription_status === "canceled"), "解約済み"),
