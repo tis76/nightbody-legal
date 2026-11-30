@@ -124,7 +124,7 @@ async function load() {
     kpi(cnt((x) => x.program_ends_at && new Date(x.program_ends_at).getTime() > Date.now()), "12週間プログラム中"),
     kpi(`${cnt((x) => x.subscription_status === "active" && x.plan === "gym2")}／${cnt((x) => x.subscription_status === "active" && x.plan === "gym4")}`, "ジムプラン（月2回／月4回）"),
     kpi(cnt((x) => x.subscription_status === "active" && (x.plan ?? "sub") === "sub"), "AIサポート（月1,980円）"),
-    kpi(yen(paying.filter((x) => x.subscription_status === "active").reduce((s, x) => s + ({ gym2: 17800, gym4: 33000 }[x.plan] ?? 1980), 0)), "毎月の自動払いの売上の目安"),
+    kpi(yen(paying.filter((x) => x.subscription_status === "active").reduce((s, x) => s + ({ gym2: 17800, gym4: 33000 }[x.plan] ?? (x.billing_interval === "year" ? 1483 : 1980)), 0)), "毎月の自動払いの売上の目安（年払いは12で割る）"),
     kpi(yen((purchases ?? []).reduce((s, x) => s + (x.amount_yen ?? 0), 0)), "今月の1回払いの売上（プログラム・Zoom）"),
     kpi(cnt((x) => x.consult_requested_at && new Date(x.consult_requested_at).getTime() >= Date.now() - 7 * 864e5), "Zoom相談の希望（この1週間）"),
     kpi(members.filter((x) => new Date(x.created_at).getTime() >= weekAgo).length, "この1週間の新しい人"),
